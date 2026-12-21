@@ -16,6 +16,7 @@ import type {
   MessageTemplate,
   Profile,
   InteractiveMessagePayload,
+  ProductListPayload,
 } from "@/types";
 import {
   MessageSquare,
@@ -697,7 +698,10 @@ export function MessageThread({
   );
 
   const handleSendInteractive = useCallback(
-    async (payload: InteractiveMessagePayload, replyToId?: string) => {
+    async (
+      payload: InteractiveMessagePayload | ProductListPayload,
+      replyToId?: string,
+    ) => {
       if (!conversation) return;
 
       const tempId = newTempMessageId();

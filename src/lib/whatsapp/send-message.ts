@@ -27,6 +27,7 @@ import {
   sendMediaMessage,
   sendInteractiveButtons,
   sendInteractiveList,
+  sendInteractiveProductList,
   type MediaKind,
 } from '@/lib/whatsapp/meta-api';
 import {
@@ -34,6 +35,13 @@ import {
   interactivePayloadPreviewText,
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
+import {
+  isProductListPayload,
+  validateProductListPayload,
+  productListPreviewText,
+  type ProductListPayload,
+} from '@/lib/whatsapp/product-list';
+import { getCatalogId } from '@/lib/whatsapp/catalog-sync';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
@@ -87,7 +95,7 @@ export interface SendMessageParams {
   /** Structured template params (header/body/buttons). */
   templateMessageParams?: unknown;
   /** Structured payload for `messageType === 'interactive'`. */
-  interactivePayload?: InteractiveMessagePayload | null;
+  interactivePayload?: InteractiveMessagePayload | ProductListPayload | null;
   replyToMessageId?: string | null;
   senderId?: string | null;
 }
@@ -119,7 +127,7 @@ export function validateSendMessageParams(params: {
   contentText?: string | null;
   mediaUrl?: string | null;
   templateName?: string | null;
-  interactivePayload?: InteractiveMessagePayload | null;
+  interactivePayload?: InteractiveMessagePayload | ProductListPayload | null;
 }): void {
   const { messageType, contentText, mediaUrl, templateName, interactivePayload } =
     params;
@@ -157,9 +165,20 @@ export function validateSendMessageParams(params: {
   // Interactive: validate the full structured payload against Meta's
   // limits up front so a bad payload 400s before we touch Meta.
   if (messageType === 'interactive') {
-    const result = validateInteractivePayload(interactivePayload);
-    if (!result.ok) {
-      throw new SendMessageError('bad_request', result.error, 400);
+    if (isProductListPayload(interactivePayload)) {
+      const normalized = {
+        ...interactivePayload,
+        catalog_id: interactivePayload.catalog_id?.trim() || getCatalogId(),
+      };
+      const result = validateProductListPayload(normalized);
+      if (!result.ok) {
+        throw new SendMessageError('bad_request', result.error, 400);
+      }
+    } else {
+      const result = validateInteractivePayload(interactivePayload);
+      if (!result.ok) {
+        throw new SendMessageError('bad_request', result.error, 400);
+      }
     }
   }
 
@@ -375,6 +394,20 @@ export async function sendMessageToConversation(
     }
     if (messageType === 'interactive') {
       const p = interactivePayload!;
+      if (isProductListPayload(p)) {
+        const result = await sendInteractiveProductList({
+          phoneNumberId: config.phone_number_id,
+          accessToken,
+          to: phone,
+          catalogId: p.catalog_id?.trim() || getCatalogId(),
+          headerText: p.header,
+          bodyText: p.body,
+          footerText: p.footer || undefined,
+          sections: p.sections,
+          contextMessageId,
+        });
+        return result.messageId;
+      }
       if (p.kind === 'buttons') {
         const result = await sendInteractiveButtons({
           phoneNumberId: config.phone_number_id,
@@ -515,7 +548,9 @@ export async function sendMessageToConversation(
 
   const lastMessageText =
     messageType === 'interactive'
-      ? interactivePayloadPreviewText(interactivePayload!)
+      ? isProductListPayload(interactivePayload)
+        ? productListPreviewText(interactivePayload)
+        : interactivePayloadPreviewText(interactivePayload!)
       : persistedText || `[${messageType}]`;
 
   await db
