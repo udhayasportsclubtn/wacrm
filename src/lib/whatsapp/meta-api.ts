@@ -1182,6 +1182,149 @@ export async function sendInteractiveList(
   })
 }
 
+export interface MetaCatalogProductSet {
+  id: string
+  name: string
+  product_count?: number
+}
+
+export interface MetaCatalogProduct {
+  retailer_id: string
+  name: string
+  description?: string
+  price?: string
+  currency?: string
+  image_url?: string
+  availability?: string
+}
+
+/**
+ * Fetch product sets from a Meta catalog (read-only).
+ */
+export async function listCatalogProductSets(args: {
+  catalogId: string
+  accessToken: string
+}): Promise<MetaCatalogProductSet[]> {
+  const { catalogId, accessToken } = args
+  const params = new URLSearchParams({
+    fields: 'id,name,product_count',
+    limit: '100',
+  })
+  const response = await fetch(
+    `${META_API_BASE}/${encodeURIComponent(catalogId)}/product_sets?${params}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    }
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const data = (await response.json()) as { data?: MetaCatalogProductSet[] }
+  return data.data ?? []
+}
+
+/**
+ * Fetch products belonging to a Meta product set (read-only).
+ */
+export async function listProductSetProducts(args: {
+  productSetId: string
+  accessToken: string
+}): Promise<MetaCatalogProduct[]> {
+  const { productSetId, accessToken } = args
+  const params = new URLSearchParams({
+    fields: 'retailer_id,name,description,price,currency,image_url,availability',
+    limit: '100',
+  })
+  const response = await fetch(
+    `${META_API_BASE}/${encodeURIComponent(productSetId)}/products?${params}`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    }
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const data = (await response.json()) as { data?: MetaCatalogProduct[] }
+  return data.data ?? []
+}
+
+export interface SendInteractiveProductListArgs {
+  phoneNumberId: string
+  accessToken: string
+  to: string
+  catalogId: string
+  headerText: string
+  bodyText: string
+  footerText?: string
+  sections: Array<{
+    title: string
+    product_retailer_ids: string[]
+  }>
+  contextMessageId?: string
+}
+
+/**
+ * Send a WhatsApp interactive multi-product message (`product_list`).
+ * Limits: required header (≤60), body (≤1024), optional footer (≤60),
+ * 1–10 sections (title ≤24), and 1–30 unique product retailer IDs total.
+ */
+export async function sendInteractiveProductList(
+  args: SendInteractiveProductListArgs
+): Promise<MetaSendResult> {
+  const {
+    phoneNumberId,
+    accessToken,
+    to,
+    catalogId,
+    headerText,
+    bodyText,
+    footerText,
+    sections,
+    contextMessageId,
+  } = args
+
+  const interactive: Record<string, unknown> = {
+    type: 'product_list',
+    header: { type: 'text', text: headerText },
+    body: { text: bodyText },
+    action: {
+      catalog_id: catalogId,
+      sections: sections.map((section) => ({
+        title: section.title,
+        product_items: section.product_retailer_ids.map((rid) => ({
+          product_retailer_id: rid,
+        })),
+      })),
+    },
+  }
+  if (footerText) interactive.footer = { text: footerText }
+
+  const body: Record<string, unknown> = {
+    messaging_product: 'whatsapp',
+    ...recipientFields(to),
+    type: 'interactive',
+    interactive,
+  }
+  if (contextMessageId) body.context = { message_id: contextMessageId }
+
+  const url = `${META_API_BASE}/${phoneNumberId}/messages`
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const data = await response.json()
+  return { messageId: data.messages[0].id }
+}
+
 function validateInteractiveBody(bodyText: string): void {
   if (!bodyText) throw new Error(ti('bodyRequired'))
   if (bodyText.length > INTERACTIVE_LIMITS.bodyMaxLength) {

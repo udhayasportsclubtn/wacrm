@@ -21,6 +21,7 @@ import {
   Sparkles,
   Plus,
   MessageSquareDashed,
+  ShoppingBag,
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,8 +54,13 @@ import {
   blankButtonsPayload,
 } from "@/components/interactive/interactive-builder";
 import { validateInteractivePayload } from "@/lib/whatsapp/interactive";
-import type { InteractiveMessagePayload, QuickReply } from "@/types";
+import type {
+  InteractiveMessagePayload,
+  ProductListPayload,
+  QuickReply,
+} from "@/types";
 import { QuickReplyPicker } from "./quick-reply-picker";
+import { CatalogPickerDialog } from "./catalog-picker-dialog";
 
 /** Media content types an agent can send from the composer. */
 export type ComposerMediaKind = "image" | "video" | "document" | "audio";
@@ -114,7 +120,10 @@ interface MessageComposerProps {
   sessionExpired: boolean;
   onSend: (text: string, replyToId?: string) => void;
   onSendMedia: (payload: SendMediaPayload) => void;
-  onSendInteractive: (payload: InteractiveMessagePayload, replyToId?: string) => void;
+  onSendInteractive: (
+    payload: InteractiveMessagePayload | ProductListPayload,
+    replyToId?: string,
+  ) => void;
   onOpenTemplates: () => void;
   replyTo?: ReplyDraft | null;
   onClearReply?: () => void;
@@ -165,6 +174,7 @@ export function MessageComposer({
 
   // Interactive-message builder dialog + quick-reply picker.
   const [interactiveOpen, setInteractiveOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [interactivePayload, setInteractivePayload] =
     useState<InteractiveMessagePayload>(blankButtonsPayload);
   const [savingQuickReply, setSavingQuickReply] = useState(false);
@@ -711,6 +721,10 @@ export function MessageComposer({
                 <MessageSquareDashed className="mr-2 h-4 w-4" />
                 {t("interactiveMessage")}
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setCatalogOpen(true)}>
+                <ShoppingBag className="mr-2 h-4 w-4" />
+                Send catalog
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setQuickReplyOpen(true)}>
                 <Zap className="mr-2 h-4 w-4" />
                 {t("quickReplies")}
@@ -832,6 +846,16 @@ export function MessageComposer({
         open={quickReplyOpen}
         onOpenChange={setQuickReplyOpen}
         onPick={handlePickQuickReply}
+      />
+
+      {/* Multi-product catalog message picker. */}
+      <CatalogPickerDialog
+        open={catalogOpen}
+        onOpenChange={setCatalogOpen}
+        onSend={(payload) => {
+          onSendInteractive(payload, replyTo?.id);
+          onClearReply?.();
+        }}
       />
     </div>
   );

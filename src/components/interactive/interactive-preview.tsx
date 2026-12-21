@@ -1,8 +1,9 @@
 "use client";
 
-import { List, Reply } from "lucide-react";
+import { List, Reply, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
+import type { ProductListPayload } from "@/lib/whatsapp/product-list";
 
 /**
  * WhatsApp-style read-only render of an interactive message. Used both
@@ -30,7 +31,7 @@ export function InteractivePreview({
   className,
   labels,
 }: {
-  payload: InteractiveMessagePayload;
+  payload: InteractiveMessagePayload | ProductListPayload;
   className?: string;
   labels?: InteractivePreviewLabels;
 }) {
@@ -75,6 +76,32 @@ export function InteractivePreview({
               <span className="truncate">{b.title || buttonLabel}</span>
             </button>
           ))}
+        </div>
+      ) : payload.kind === "product_list" ? (
+        <div className="border-t border-border">
+          <div className="space-y-1 px-3 py-2 text-[11px] text-muted-foreground">
+            {payload.sections.map((section, idx) => (
+              <div
+                key={`${section.title}-${idx}`}
+                className="flex items-center justify-between gap-2"
+              >
+                <span className="truncate font-medium text-foreground">
+                  {section.title}
+                </span>
+                <span className="shrink-0">
+                  {section.product_retailer_ids.length}
+                </span>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled
+            className="flex w-full items-center justify-center gap-1.5 border-t border-border py-2 text-sm font-medium text-primary"
+          >
+            <ShoppingBag className="h-3.5 w-3.5" />
+            <span>View items</span>
+          </button>
         </div>
       ) : (
         <button

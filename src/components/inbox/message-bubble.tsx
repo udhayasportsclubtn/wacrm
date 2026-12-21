@@ -34,6 +34,7 @@ import {
   MediaVideoBubble,
 } from "./message-media";
 import { InteractivePreview } from "@/components/interactive/interactive-preview";
+import { OrderCard } from "@/components/orders/order-card";
 import {
   templateMessageView,
   type TemplateMessageHeader,
@@ -182,6 +183,9 @@ function MessageContent({
 
   switch (message.content_type) {
     case "text":
+      if (message.order_payload) {
+        return <OrderCard order={message.order_payload} compact isAgent={isAgent} />;
+      }
       return (
         <p className="whitespace-pre-wrap break-words text-sm">
           <LinkifyText text={message.content_text ?? ""} isAgent={isAgent} />

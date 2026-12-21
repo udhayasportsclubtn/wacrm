@@ -1,5 +1,7 @@
 import type { AccountRole } from "@/lib/auth/roles";
 import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
+import type { ProductListPayload } from "@/lib/whatsapp/product-list";
+import type { OrderPayload } from "@/lib/whatsapp/catalog-lookup";
 import type { ContactReferralSource } from "@/lib/contacts/referral-source";
 
 export type {
@@ -10,6 +12,36 @@ export type {
   InteractiveListRow,
   InteractiveListSection,
 } from "@/lib/whatsapp/interactive";
+export type {
+  ProductListPayload,
+  ProductListSection,
+} from "@/lib/whatsapp/product-list";
+export type { OrderPayload, OrderItemSnapshot } from "@/lib/whatsapp/catalog-lookup";
+
+export type OrderStatus =
+  | "received"
+  | "confirmed"
+  | "dispatched"
+  | "delivered"
+  | "cancelled";
+
+export interface Order {
+  id: string;
+  account_id: string;
+  conversation_id?: string | null;
+  contact_id?: string | null;
+  message_row_id?: string | null;
+  whatsapp_message_id: string;
+  catalog_id?: string | null;
+  customer_note?: string | null;
+  currency: string;
+  total_amount: number;
+  items: OrderPayload["items"];
+  status: OrderStatus;
+  created_at: string;
+  updated_at: string;
+  contact?: Pick<Contact, "id" | "name" | "phone" | "wa_username"> | null;
+}
 
 export interface Profile {
   id: string;
@@ -267,7 +299,7 @@ export interface Message {
    * rows, not just the body text. Only set when `content_type ===
    * 'interactive'` and `sender_type` is agent/bot. Migration 035.
    */
-  interactive_payload?: InteractiveMessagePayload;
+  interactive_payload?: InteractiveMessagePayload | ProductListPayload;
   /**
    * True when the AI auto-reply bot generated + sent this message (as
    * opposed to a human agent or a deterministic Flow/automation send,
@@ -283,6 +315,12 @@ export interface Message {
   error_code?: number | null;
   error_title?: string | null;
   error_details?: string | null;
+  /**
+   * Structured WhatsApp catalog order snapshot (migration 071).
+   * Populated for new inbound order messages; null for non-orders and
+   * legacy text-only order rows.
+   */
+  order_payload?: OrderPayload | null;
 }
 
 export type ReactionActor = 'customer' | 'agent';
