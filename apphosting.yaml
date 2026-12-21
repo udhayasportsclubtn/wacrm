@@ -12,20 +12,20 @@ runConfig:
 env:
   # Public vars (inlined at BUILD time by Next.js — rebuild whenever changed)
   - variable: NEXT_PUBLIC_SUPABASE_URL
-    value: https://gwskxdyrasnifhijusdq.supabase.co
+    value: https://uifbhvnkcvyvxxxgamdf.supabase.co
     availability:
       - BUILD
       - RUNTIME
 
   - variable: NEXT_PUBLIC_SUPABASE_ANON_KEY
-    value: sb_publishable_T_IkEzSFG5bqaUT7uSM1YQ_psT7mP2h
+    value: sb_publishable_KPdsDsATNuu21wmtqlDwFA_onxUob3j
     availability:
       - BUILD
       - RUNTIME
 
   # Update to your live Firebase App Hosting URL (or custom domain) after first deploy, then redeploy.
   - variable: NEXT_PUBLIC_SITE_URL
-    value: https://wacrm-udhaya--udhaya-sports-club-portal.europe-west4.hosted.app
+    value: https://wacrm-udhaya-sg--udhaya-sports-club-portal.asia-southeast1.hosted.app
     availability:
       - BUILD
       - RUNTIME
