@@ -1,0 +1,66 @@
+# Firebase App Hosting configuration for wacrm (Next.js 16 + Supabase)
+# Docs: https://firebase.google.com/docs/app-hosting/configure
+
+runConfig:
+  cpu: 1
+  memoryMiB: 1024
+  minInstances: 0            # Set to 1 to avoid cold starts on WhatsApp webhooks
+  maxInstances: 10
+  concurrency: 80
+  cpuAlwaysAllocated: true   # Needed so Next.js after() in /api/whatsapp/webhook finishes
+
+env:
+  # Public vars (inlined at BUILD time by Next.js — rebuild whenever changed)
+  - variable: NEXT_PUBLIC_SUPABASE_URL
+    value: https://gwskxdyrasnifhijusdq.supabase.co
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_SUPABASE_ANON_KEY
+    value: sb_publishable_T_IkEzSFG5bqaUT7uSM1YQ_psT7mP2h
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # Update to your live Firebase App Hosting URL (or custom domain) after first deploy, then redeploy.
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: https://wacrm-udhaya--udhaya-sports-club-portal.europe-west4.hosted.app
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: NEXT_PUBLIC_APP_LOCALE
+    value: en # en | ko | pt | es
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # Server-only secrets (stored in Cloud Secret Manager — RUNTIME only)
+  # Set each with:
+  #   firebase apphosting:secrets:set <secret-name> --project udhaya-sports-club-portal
+  - variable: SUPABASE_SERVICE_ROLE_KEY
+    secret: supabase-service-role-key
+    availability:
+      - RUNTIME
+
+  - variable: ENCRYPTION_KEY
+    secret: wacrm-encryption-key
+    availability:
+      - RUNTIME
+
+  - variable: META_APP_SECRET
+    secret: meta-app-secret
+    availability:
+      - RUNTIME
+
+  - variable: AUTOMATION_CRON_SECRET
+    secret: automation-cron-secret
+    availability:
+      - RUNTIME
+
+  # Optional: uncomment after creating the secret if you submit image-header templates
+  # - variable: META_APP_ID
+  #   secret: meta-app-id
+  #   availability:
+  #     - RUNTIME
